@@ -1,0 +1,38 @@
+import tabula
+import pandas as pd
+import os
+import numpy as np
+pd.set_option('display.float_format', lambda x: '%.2f' % x)
+
+# Read all PDF files
+folder_path = "D:/MBY/Statement/Statement_2024_2025_37992"
+
+# Filter out directories to get only file names
+file_names = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
+
+df_list = []
+for file_name in file_names:
+    # Read all tables from the PDF (returns a list of DataFrames)
+    tables = tabula.read_pdf(folder_path+"/"+file_name, pages="all")
+
+    # Page Numbers for transaction content (step 2)
+    Page_nums = len(tables)
+    # Access the first extracted table
+
+    for page_num in range(1,Page_nums,2):
+        df = tables[page_num]
+        df_list.append(df)
+dfs = pd.concat(df_list)
+
+# Choosing important columns
+data = dfs.iloc[:,[0,1,2,4,8]]
+data.columns = ["Date","Time","Transaction","Amount","Detail"]
+data.info()
+
+# Cleanning data
+data1 = data.reindex()
+data1.dropna(inplace = True)
+data1["Date_time"] = pd.to_datetime(data1["Date"]+" "+data1["Time"],format = "%d-%m-%y %H:%M")
+data1["Amount"] = data1["Amount"].str.replace(",","").astype("float32").round(2)
+# Delete columns Date and time instead of Date_time column
+data1 = data1.drop(columns=["Date","Time"])
